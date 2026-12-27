@@ -1,0 +1,1 @@
+export default function EventFeed({events}){return events.length?<ol className="event-list">{events.map(e=><li key={e.id}><strong>{e.data.type||"Event"}</strong><span className="small muted">{new Date(e.time).toLocaleTimeString()}</span><pre>{JSON.stringify(e.data,null,2)}</pre></li>)}</ol>:<div className="empty">No events received yet.</div>;}

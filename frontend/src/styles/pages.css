@@ -1,0 +1,1 @@
+.welcome{background:#fff0ed;border:1px solid #f4d4ce;border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:18px;padding:26px}.welcome h2{font-size:1.45rem}.welcome p{max-width:470px;margin:10px 0 17px;color:#705c5a}.welcome>svg{color:var(--accent);flex-shrink:0;margin-right:18px}.auth-card h1{font-size:1.75rem}

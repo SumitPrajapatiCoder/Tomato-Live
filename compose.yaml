@@ -1,0 +1,65 @@
+# Isolated local/evaluation stack; not production credentials.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: tomato
+      POSTGRES_PASSWORD: tomato_local_only
+      POSTGRES_DB: tomato_live
+    volumes:
+      - tomato_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tomato -d tomato_live"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  migrate:
+    build: .
+    environment: &app_env
+      APP_ENV: ${APP_ENV:-dev}
+      DATABASE_URL: postgresql://tomato:tomato_local_only@db:5432/tomato_live
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${JWT_SECRET:-local-development-only-change-this-secret}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-whsec_aiopen_r2_test}
+      ENABLE_EVAL_HOOKS: ${ENABLE_EVAL_HOOKS:-true}
+      ALLOW_PUBLIC_TRACKING: "false"
+      DISPATCH_BATCHING_ENABLED: ${DISPATCH_BATCHING_ENABLED:-false}
+      DISPATCH_SURGE_ENABLED: ${DISPATCH_SURGE_ENABLED:-false}
+      SUPPORT_AI_ENABLED: ${SUPPORT_AI_ENABLED:-false}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python","-m","app.scripts.migrate"]
+  api:
+    build: .
+    environment: *app_env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health',timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  worker:
+    build: .
+    environment: *app_env
+    depends_on:
+      api:
+        condition: service_healthy
+    command: ["python","-m","app.worker"]
+volumes:
+  tomato_db:

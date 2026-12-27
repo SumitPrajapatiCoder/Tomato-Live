@@ -1,0 +1,51 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python virtual environments
+.venv/
+venv/
+
+# Python cache and build artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+build/
+
+# Frontend dependencies and build output
+node_modules/
+dist/
+.vite/
+
+# Local database and backups
+.pgdata/
+*.dump
+*.bak
+*-backup-*/
+
+# Logs and archives
+*.log
+*.zip
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Project scaffolding and upgrade scripts
+prepare_tomato_live_render.ps1
+scaffold*.ps1
+upgrade*.ps1
+
+# Temporary staging directories
+.v*-stage-*/
+.render-stage-*/

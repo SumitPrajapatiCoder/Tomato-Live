@@ -1,0 +1,70 @@
+name: Tomato Live CI
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        bonus: ["false", "true"]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: tomato
+          POSTGRES_PASSWORD: test_password
+          POSTGRES_DB: tomato_live
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U tomato" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      APP_ENV: test
+      DATABASE_URL: postgresql://tomato:test_password@localhost:5432/tomato_live
+      REDIS_URL: redis://localhost:6379/0
+      ENABLE_EVAL_HOOKS: "true"
+      WEBHOOK_SECRET: whsec_aiopen_r2_test
+      SUPPORT_AI_ENABLED: "false"
+      ALLOW_PUBLIC_TRACKING: "false"
+      DISPATCH_BATCHING_ENABLED: ${{ matrix.bonus }}
+      DISPATCH_SURGE_ENABLED: ${{ matrix.bonus }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -e ".[dev]"
+      - run: python -m pytest -q
+      - run: python -m app.scripts.migrate
+      - name: Start local API and worker
+        run: |
+          uvicorn app.main:app --port 8000 >api.log 2>&1 &
+          python -m app.worker >worker.log 2>&1 &
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost:8000/api/health; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Live concurrency and permissions
+        env:
+          TOMATO_LIVE_TESTS: "1"
+        run: python -m pytest tests/test_live_dispatch.py -q
+      - name: Live batching and SSE
+        if: matrix.bonus == 'true'
+        run: python -m app.scripts.v6_bonus_smoke
+      - name: Frontend build
+        working-directory: frontend
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit; fi
+          npm run build
+      - name: Server logs on failure
+        if: failure()
+        run: |
+          cat api.log worker.log 2>/dev/null || true

@@ -1,0 +1,17 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext.jsx";
+import { OrderProvider } from "./context/OrderContext.jsx";
+import { RiderLocationProvider } from "./context/RiderLocationContext.jsx";
+import App from "./App.jsx";
+import "./styles/global.css";
+import "./styles/layout.css";
+import "./styles/components.css";
+import "./styles/pages.css";
+import "./styles/responsive.css";
+import "./styles/v2.css";
+import "./styles/roles.css";
+import "./styles/catalog.css";
+import "./styles/ops.css";
+createRoot(document.getElementById("root")).render(<StrictMode><BrowserRouter><AuthProvider><OrderProvider><RiderLocationProvider><App/></RiderLocationProvider></OrderProvider></AuthProvider></BrowserRouter></StrictMode>);

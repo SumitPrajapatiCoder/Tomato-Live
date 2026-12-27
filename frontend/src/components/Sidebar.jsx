@@ -1,0 +1,5 @@
+import {NavLink} from "react-router-dom";
+import {LayoutDashboard,Package,PlusCircle,MapPin,Bike,Radio,CreditCard,MessageCircle,X} from "lucide-react";
+import Brand from "./Brand.jsx";
+const links=[["/","Overview",LayoutDashboard],["/orders","Orders",Package],["/orders/create","Create order",PlusCircle],["/tracking","Live tracking",MapPin],["/riders","Riders",Bike],["/dispatch","Dispatch",Radio],["/payments","Payments",CreditCard],["/support","Support",MessageCircle]];
+export default function Sidebar({open,close}){return <aside className={"sidebar "+(open?"open":"")}><div className="side-top"><Brand/><button className="icon-button mobile-menu" aria-label="Close menu" onClick={close}><X/></button></div><nav aria-label="Main navigation">{links.map(([to,title,Icon])=><NavLink key={to} end={to==="/"||to==="/orders"} to={to} onClick={close} className={({isActive})=>"nav-link"+(isActive?" active":"")}><Icon size={19}/>{title}</NavLink>)}</nav><a className="docs" href="http://localhost:8000/docs" target="_blank" rel="noreferrer">FastAPI documentation</a></aside>;}

@@ -1,0 +1,10 @@
+import {api} from "./api.js";
+export const catalog=(token,search="",category="",offset=0,signal)=>api("/api/catalog?"+new URLSearchParams({search,category,limit:"48",offset:String(offset)}),{token,signal});
+export const myMenu=(token,signal)=>api("/api/restaurant/menu",{token,signal});
+export const saveShop=(token,body)=>api("/api/restaurant/shop",{token,method:"PUT",body});
+export const saveMenuItem=(token,body,id)=>api("/api/restaurant/menu"+(id?"/"+id:""),{token,method:id?"PUT":"POST",body});
+export const sampleMenu=token=>api("/api/restaurant/menu/sample",{token,method:"POST"});
+export const checkout=(token,body,key)=>api("/api/checkout",{token,method:"POST",body,headers:{"Idempotency-Key":key}});
+export const orderItems=(token,id,signal)=>api("/api/orders/"+id+"/items",{token,signal});
+export const demoPayment=(token,id)=>api("/api/orders/"+id+"/demo-payment",{token,method:"POST"});
+export const categories=["Pizza","Burgers","Biryani","Indian","Snacks","Desserts","Drinks","Other"];

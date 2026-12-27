@@ -1,0 +1,1 @@
+export default function StatusBadge({status}){let value=status||"UNKNOWN";return <span className={"badge "+(["DELIVERED","PAID","ACCEPTED","CONNECTED"].includes(value)?"good":["CANCELLED","DISCONNECTED"].includes(value)?"bad":"")}>{value.replaceAll("_"," ")}</span>;}

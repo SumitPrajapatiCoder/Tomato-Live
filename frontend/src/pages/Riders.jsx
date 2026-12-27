@@ -1,0 +1,15 @@
+import {useState} from "react";
+import PageHeader from "../components/common/PageHeader.jsx";
+import RequireActor from "../components/common/RequireActor.jsx";
+import Notice from "../components/common/Notice.jsx";
+import useAuth from "../hooks/useAuth.js";
+import {useRiderLocation} from "../context/RiderLocationContext.jsx";
+import {pingLocation} from "../services/riderService.js";
+import {isUuid} from "../utils/formatters.js";
+function LocationForm({actor}){
+ const gps=useRiderLocation(),[id,setId]=useState(actor.id),[lat,setLat]=useState(""),[lng,setLng]=useState(""),[error,setError]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
+ async function submit(e){e.preventDefault();setError("");setMessage("");if(!isUuid(id.trim())){setError("Invalid rider UUID.");return;}setBusy(true);try{await pingLocation(id.trim(),{lat:Number(lat),lng:Number(lng)},actor.token);setMessage("Location accepted at "+new Date().toLocaleTimeString());}catch(e){setError(e.message);}finally{setBusy(false);}}
+ return <>{actor.role==="rider"&&<section className="panel"><div className="section-header"><h2>Live GPS location</h2><span className={"badge "+(gps.active?"good":"")}>{gps.active?"Sharing enabled":"Not sharing"}</span></div><p className="muted">With your permission, send the browser's actual GPS location to Redis about every five seconds. Sharing continues while navigating inside Tomato Live, until you stop or sign out.</p><button className={"button "+(gps.active?"secondary":"")} onClick={gps.active?gps.stop:gps.start}>{gps.active?"Stop GPS sharing":"Enable GPS sharing"}</button><Notice kind="error">{gps.error}</Notice>{gps.last&&<dl className="details"><div><dt>Last latitude / longitude</dt><dd>{gps.last.lat.toFixed(5)}, {gps.last.lng.toFixed(5)}</dd></div><div><dt>Last accepted / accuracy</dt><dd>{new Date(gps.last.time).toLocaleTimeString()} / {Math.round(gps.last.accuracy)} m</dd></div></dl>}</section>}
+ <section className="panel form-panel"><h2>Manual location (development/test)</h2><p className="muted small">Send a coordinate manually for a controlled local dispatch test. This is not GPS tracking.</p><form className="form-stack" onSubmit={submit}><label>Rider UUID<input required readOnly={actor.role==="rider"} value={id} onChange={e=>setId(e.target.value)}/></label><div className="two-grid"><label>Latitude<input required type="number" step="any" min="-85" max="85" value={lat} onChange={e=>setLat(e.target.value)}/></label><label>Longitude<input required type="number" step="any" min="-180" max="180" value={lng} onChange={e=>setLng(e.target.value)}/></label></div><button className="button" disabled={busy||gps.active}>{busy?"Sending...":"Send location ping"}</button><Notice kind="error">{error}</Notice><Notice kind="success">{message}</Notice></form></section></>;
+}
+export default function Riders(){const {actor}=useAuth();return <><PageHeader title="Rider location" description="Go online and report your position for dispatch."/><RequireActor roles={["rider","admin"]}>{actor&&<LocationForm key={actor.id} actor={actor}/>}</RequireActor></>;}
